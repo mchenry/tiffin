@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hello · Tiffin</title>
+<style>
+  :root { --bg:#0d1117; --panel:#161b22; --ink:#e8edf4; --muted:#8b97a7; --accent:#e0662a; }
+  body { margin:0; height:100vh; display:flex; flex-direction:column; align-items:center;
+         justify-content:center; gap:18px; background:var(--bg); color:var(--ink);
+         font-family:-apple-system,system-ui,sans-serif; }
+  h1 { margin:0; font-size:2rem; }
+  button { font:inherit; font-size:1.1rem; padding:12px 24px; border-radius:12px; cursor:pointer;
+           border:none; background:var(--accent); color:#fff; }
+  #out { color:var(--muted); font-size:.95rem; min-height:1.4em; text-align:center; max-width:80%; }
+</style>
+</head>
+<body>
+  <h1>🍱 Hello from Tiffin</h1>
+  <button id="go">Say hello</button>
+  <div id="out">A tiny app, packaged into a double-click.</div>
+<script>
+  document.getElementById("go").onclick = async () => {
+    try {
+      const j = await (await fetch("/hello")).json();
+      document.getElementById("out").textContent =
+        j.message + "  (hit #" + j.hits + ", data in " + j.data + ")";
+    } catch (e) { document.getElementById("out").textContent = "Error: " + e; }
+  };
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Build output (apps, dmgs, zips, frozen runtimes, build venvs)
+dist/
+build/
+*.dmg
+*.zip
+*.app/
+
+# OS
+.DS_Store

@@ -1,0 +1,10 @@
+[app]
+name    = "Hello"
+entry   = "server.py"
+port    = 8130
+health  = "/"
+accent  = "#e0662a"
+include = ["web"]
+
+[keys]
+DEMO_API_KEY = "Demo API key"
