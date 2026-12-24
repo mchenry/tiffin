@@ -17,6 +17,7 @@ class Manifest:
     accent: str = "#3b82f6"         # icon accent colour (#rrggbb)
     icon: str = ""                  # optional 1024x1024 PNG, relative to the repo
     include: list = field(default_factory=list)   # files/dirs to bundle (e.g. ["web"])
+    exclude: list = field(default_factory=list)    # repo entries to never ship (Windows source build)
     keys: dict = field(default_factory=dict)       # BYO-key wizard: ENV_NAME -> label
 
     @property
@@ -55,5 +56,6 @@ def load_manifest(repo_dir: str) -> Manifest:
         accent=app.get("accent", "#3b82f6"),
         icon=app.get("icon", ""),
         include=list(app.get("include", []) or []),
+        exclude=list(app.get("exclude", []) or []),
         keys=dict(data.get("keys", {}) or {}),
     )

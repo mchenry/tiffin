@@ -47,6 +47,8 @@ def build_windows(m, out_dir: str) -> str:
     shutil.rmtree(stage, ignore_errors=True)
     os.makedirs(appdir)
 
+    # Manifest-declared paths never to ship (e.g. live data/, responses/), matched by top-level name.
+    exclude = set(m.exclude or [])
     skipped_secrets = []
 
     def _ignore(dirpath, names):
@@ -65,7 +67,7 @@ def build_windows(m, out_dir: str) -> str:
 
     # Copy the app source into app/ (so server.py finds web/ and tiffin_keys.py beside it).
     for entry in os.listdir(m.repo):
-        if entry in _SKIP_DIRS or entry in _SKIP_FILES:
+        if entry in _SKIP_DIRS or entry in _SKIP_FILES or entry in exclude:
             continue
         src = os.path.join(m.repo, entry)
         dst = os.path.join(appdir, entry)
