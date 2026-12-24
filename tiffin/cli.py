@@ -1,6 +1,6 @@
-"""Tiffin CLI: point at a repo, get a double-click macOS app (+ .dmg, .zip, install.sh).
+"""Tiffin CLI: point at a repo, get a double-click macOS app (.zip + install.sh).
 
-    python3 -m tiffin build <repo> [--out DIR] [--url URL] [--no-dmg] [--freeze-only]
+    python3 -m tiffin build <repo> [--out DIR] [--url URL] [--dmg] [--freeze-only]
 """
 
 import argparse
@@ -43,13 +43,17 @@ def build(args):
     print("③ packaging for distribution…")
     zip_path = make_zip(app, out, m.safe_name)
     print(f"   zip: {zip_path}")
-    if not args.no_dmg:
+    if args.dmg:
         dmg = make_dmg(app, out, m.safe_name, m.name)
         print(f"   dmg: {dmg}")
     installer = write_installer(m, out, args.url)
     print(f"   installer: {installer}  (set the real download URL with --url)")
 
-    print(f"\n✅ Done. Hand out {m.safe_name}.dmg, or host the zip + install.sh for a one-line install.")
+    if not args.keep_build:
+        for name in ("buildvenv", "dist", "work"):
+            shutil.rmtree(os.path.join(out, name), ignore_errors=True)
+
+    print(f"\n✅ Done. Hand out {m.safe_name}.zip (double-click to run), or host it + install.sh for a one-line install.")
 
 
 def main(argv=None):
@@ -59,7 +63,8 @@ def main(argv=None):
     b.add_argument("repo", help="path to the app repo (must contain tiffin.toml)")
     b.add_argument("--out", help="output directory (default: <repo>/dist)")
     b.add_argument("--url", default="https://REPLACE-ME.example", help="base URL where the zip + install.sh will be hosted")
-    b.add_argument("--no-dmg", action="store_true", help="skip building the .dmg")
+    b.add_argument("--dmg", action="store_true", help="also build a .dmg (zip-only by default)")
+    b.add_argument("--keep-build", action="store_true", help="keep build intermediates (buildvenv/, dist/, work/)")
     b.add_argument("--freeze-only", action="store_true", help="stop after the freeze stage")
     b.set_defaults(func=build)
 

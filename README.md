@@ -16,8 +16,9 @@ image) and adds the opinionated glue that turns one of our Python + web-UI apps
   opens its web UI. Microphone access is granted for voice apps.
 - A first-run **bring-your-own-key** wizard: the user pastes their own API keys, saved
   under `~/Library/Application Support/<App>/` (never inside the read-only bundle).
-- A `.dmg` to hand out, **and** a `curl | bash` installer that side-steps macOS quarantine
-  (so the first double-click just works without the "Open Anyway" dance).
+- A `.zip` to hand out (download, double-click the app to run — one-time "Open Anyway" on
+  first launch), **and** a `curl | bash` installer that side-steps macOS quarantine so even
+  that first launch just works. A `.dmg` is optional (`--dmg`).
 
 Code signing / notarization is an optional flag (`notarize`), off by default — the apps run
 ad-hoc signed, with a documented one-time "Open Anyway" for the plain download path.
@@ -52,5 +53,6 @@ include = ["web"]          # files/dirs to bundle alongside the frozen app
 ## Usage
 
 ```bash
-tiffin build examples/hello        # -> dist/Hello.app, Hello.dmg, install.sh
+tiffin build examples/hello        # -> dist/Hello.app, Hello.zip, install.sh
+tiffin build examples/hello --dmg  # also produce Hello.dmg
 ```
