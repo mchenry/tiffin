@@ -1,6 +1,10 @@
 """Tiffin CLI: point at a repo, get a double-click macOS app (.zip + install.sh).
 
     python3 -m tiffin build <repo> [--out DIR] [--url URL] [--dmg] [--freeze-only]
+                                   [--windows | --windows-only]
+
+macOS builds a self-contained, frozen .app (needs macOS + Xcode CLT). Windows ships the app
+source + a .bat launcher that uses the user's own Python — no freeze, buildable from any OS.
 """
 
 import argparse
@@ -9,6 +13,7 @@ import shutil
 import sys
 
 from .bundle_macos import build_app
+from .bundle_windows import build_windows
 from .dmg import make_dmg, make_zip, write_installer
 from .freeze import freeze
 from .manifest import load_manifest
@@ -30,30 +35,44 @@ def build(args):
     os.makedirs(out, exist_ok=True)
     print(f"🍱 Tiffin: packaging {m.name}  (entry {m.entry}, port {m.port})")
 
-    print("① freezing the Python runtime…")
-    frozen_dir, exe = freeze(m, out)
-    print(f"   frozen: {exe}")
-    if args.freeze_only:
-        return
+    made = []
 
-    print("② building the macOS app…")
-    app = build_app(m, frozen_dir, out)
-    print(f"   app: {app}")
+    # ---- macOS: frozen, self-contained .app ----
+    if not args.windows_only:
+        print("① freezing the Python runtime…")
+        frozen_dir, exe = freeze(m, out)
+        print(f"   frozen: {exe}")
+        if args.freeze_only:
+            return
 
-    print("③ packaging for distribution…")
-    zip_path = make_zip(app, out, m.safe_name)
-    print(f"   zip: {zip_path}")
-    if args.dmg:
-        dmg = make_dmg(app, out, m.safe_name, m.name)
-        print(f"   dmg: {dmg}")
-    installer = write_installer(m, out, args.url)
-    print(f"   installer: {installer}  (set the real download URL with --url)")
+        print("② building the macOS app…")
+        app = build_app(m, frozen_dir, out)
+        print(f"   app: {app}")
 
-    if not args.keep_build:
-        for name in ("buildvenv", "dist", "work"):
-            shutil.rmtree(os.path.join(out, name), ignore_errors=True)
+        print("③ packaging macOS for distribution…")
+        zip_path = make_zip(app, out, m.safe_name)
+        print(f"   zip: {zip_path}")
+        made.append(f"{m.safe_name}.zip (macOS — double-click to run)")
+        if args.dmg:
+            dmg = make_dmg(app, out, m.safe_name, m.name)
+            print(f"   dmg: {dmg}")
+        installer = write_installer(m, out, args.url)
+        print(f"   installer: {installer}  (set the real download URL with --url)")
 
-    print(f"\n✅ Done. Hand out {m.safe_name}.zip (double-click to run), or host it + install.sh for a one-line install.")
+        if not args.keep_build:
+            for name in ("buildvenv", "dist", "work"):
+                shutil.rmtree(os.path.join(out, name), ignore_errors=True)
+
+    # ---- Windows: source + .bat launcher, uses the user's own Python ----
+    if args.windows or args.windows_only:
+        print("④ packaging the Windows distribution (assumes Python installed)…")
+        win_zip = build_windows(m, out)
+        print(f"   zip: {win_zip}")
+        made.append(f"{m.safe_name}-windows.zip (Windows — needs Python 3)")
+
+    print("\n✅ Done. Hand out:")
+    for item in made:
+        print(f"   • {item}")
 
 
 def main(argv=None):
@@ -63,9 +82,12 @@ def main(argv=None):
     b.add_argument("repo", help="path to the app repo (must contain tiffin.toml)")
     b.add_argument("--out", help="output directory (default: <repo>/dist)")
     b.add_argument("--url", default="https://REPLACE-ME.example", help="base URL where the zip + install.sh will be hosted")
-    b.add_argument("--dmg", action="store_true", help="also build a .dmg (zip-only by default)")
+    b.add_argument("--dmg", action="store_true", help="also build a macOS .dmg (zip-only by default)")
     b.add_argument("--keep-build", action="store_true", help="keep build intermediates (buildvenv/, dist/, work/)")
-    b.add_argument("--freeze-only", action="store_true", help="stop after the freeze stage")
+    b.add_argument("--freeze-only", action="store_true", help="stop after the macOS freeze stage")
+    wg = b.add_mutually_exclusive_group()
+    wg.add_argument("--windows", action="store_true", help="also build a Windows package (assumes the user has Python)")
+    wg.add_argument("--windows-only", action="store_true", help="build only the Windows package (no macOS, buildable from any OS)")
     b.set_defaults(func=build)
 
     v = sub.add_parser("vendor", help="copy the Tiffin key-wizard helper into a repo")
